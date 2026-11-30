@@ -26,6 +26,19 @@ const live: Record<string, unknown> = {
   onScreen: { kind: 'song', text: verse, reference: 'Evening Song', nextText: 'Evening Song verse 3 line one\nA second line' }
 }
 
+describe('the live text keeps the song’s own lines', () => {
+  it('on the phone and the tablet, the words on screen and the Next words break where the song breaks', () => {
+    expect(rule('.now-text')).toMatch(/white-space:pre-line/)
+    expect(rule('.next-card .next-text-lg')).toMatch(/white-space:pre-line/)
+    expect(rule('  .preview-next-box .next-text')).toMatch(/white-space:pre-line/)
+  })
+  it('the phone’s live card holds the text with its line breaks', async () => {
+    const { page } = loadPhonePage({ state: live })
+    await page.poll(); await settle(100)
+    expect(document.querySelector('.now-card.perf .now-text')!.textContent).toBe(verse)
+  })
+})
+
 describe('a long song search list keeps every row apart', () => {
   it('a row keeps its own height in the scrolling list, so a lyric line under a title never draws over the next row', () => {
     expect(rule('.songlist')).toMatch(/flex-direction:column/)

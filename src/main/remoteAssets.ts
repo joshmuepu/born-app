@@ -163,7 +163,8 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
    text to 19px forever: the container's font-size kept changing (visible in
    dev tools) but nothing on screen ever did, because this rule always won
    the cascade over inheriting that value. */
-.now-text{font-size:inherit; line-height:1.5; color:var(--text)}
+/* pre-line: a song page shows its own lines, as on the projector, not one run-on paragraph */
+.now-text{font-size:inherit; line-height:1.5; color:var(--text); white-space:pre-line}
 
 /* Fixed, compact — content is always one bounded slide (a sermon paragraph,
    a Bible verse, a song section) now, never the old multi-paragraph blob
@@ -188,7 +189,7 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
 
 .next-card{margin:12px 18px 0; min-height:21vh; display:flex; flex-direction:column; padding:16px 18px; border-radius:14px; border:1.5px dashed var(--border); background:rgba(255,255,255,0.02); opacity:0.72}
 .next-card .next-label-lg{font-size:12px; font-weight:800; letter-spacing:0.07em; color:var(--text2); opacity:0.75; flex-shrink:0}
-.next-card .next-text-lg{flex:1; display:flex; align-items:center; font-size:18px; line-height:1.45; color:var(--text2); margin-top:6px}
+.next-card .next-text-lg{flex:1; display:flex; align-items:center; font-size:18px; line-height:1.45; color:var(--text2); margin-top:6px; white-space:pre-line}
 
 .qstrip-row{display:flex; align-items:center; justify-content:space-between; padding:18px 18px 8px}
 .qstrip-row .section-label{padding:0}
@@ -578,7 +579,7 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
   /* Previously unstyled — "NEXT" inherited plain body text size/weight, so it
      read as almost the same line as the next-content text below it. */
   .preview-next-box .next-label{font-size:12px; font-weight:800; letter-spacing:0.07em; color:var(--text2); opacity:0.75}
-  .preview-next-box .next-text{white-space:normal; font-size:16px; line-height:1.45; color:var(--text2)}
+  .preview-next-box .next-text{white-space:pre-line; font-size:16px; line-height:1.45; color:var(--text2)}
   .preview-sheet-inline{flex:1; display:flex; flex-direction:column; min-height:0}
   .preview-sheet-inline .sheet-title{font-size:20px}
   .preview-sheet-inline .sheet-text{flex:1; padding:24px 26px; border-radius:16px; background:var(--surface); border:1px solid var(--border); font-size:18px; overflow-y:auto}
