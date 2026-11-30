@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.13
+
+**On the phone and iPad**
+- The queue stays on the screen while a song is live, above the tabs along the bottom, so you can pick the next item without scrolling the words on screen away. A small phone still scrolls a little.
+- The words on screen keep the song's own lines, as on the projector, instead of running together.
+- Song search results that match a line of a song's words no longer draw over one another.
+- On an iPad, what is on screen stays in sight while you search Songs, Bible or Sermons, until you pick a result.
+
+**On the stage monitor**
+- The words are as large as the screen allows. They used to stop at one size and leave much of the screen empty. A song keeps its own lines, and a long page still fits without being cut.
+- The verse name and the song or passage now sit beside the clock, which is a little smaller. **Next** shows the first line of what comes next, larger.
+
+**In the Bible**
+- A computer that first had BORN before version 1.1.2 kept the translators' margin notes after some King James verses, and some of them showed on screen (after Matthew 28:19, for example). On the first start after this update, BORN replaces that computer's Bible with the clean one, once. Your songs are not changed, and the old library file is kept beside it as a backup. A service saved with a note shows the verse without it.
+
+Nothing else changed.
+
 ## 1.13.12
 
 **On the phone and iPad**
