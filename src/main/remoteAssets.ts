@@ -347,7 +347,8 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
 .azstrip button.current{background:var(--accent); color:#fff}
 .songlist{flex:1; min-height:0; display:flex; flex-direction:column; gap:1px; padding:0 2px; overflow-y:auto}
 .song-letter{position:sticky; top:0; z-index:1; background:var(--bg); font-size:12px; font-weight:800; color:var(--accent); padding:10px 8px 3px}
-.song-row{padding:11px 8px; border-radius:10px; font-size:14.5px; color:var(--text); text-align:left; width:100%; background:none; border:none; min-height:44px}
+/* flex-shrink:0: in the scrolling .songlist a long result list squeezed every row to 44px, and a lyric match then drew over the rows under it */
+.song-row{flex-shrink:0; padding:11px 8px; border-radius:10px; font-size:14.5px; color:var(--text); text-align:left; width:100%; background:none; border:none; min-height:44px}
 .song-row:active{background:var(--surface)}
 .song-row mark{background:rgba(139,111,209,0.35); color:var(--text); font-weight:800; border-radius:2px}
 
