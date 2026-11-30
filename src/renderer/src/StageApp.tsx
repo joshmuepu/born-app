@@ -2,9 +2,24 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useAutoFitFontSize } from './useAutoFitFontSize'
 import { cleanSourceText } from '../../shared/sourceText'
 import type { SlidePayload } from './types'
-import { NEXT_BAND_VH, HIDE_NEXT_STEP, nextRoomStep, currentFitLimits } from './stageRoom'
+import { NEXT_BAND_VH, HIDE_NEXT_STEP, nextRoomStep, currentFitLimits, stageStartRem } from './stageRoom'
 
 type View = 'stage' | 'congregation'
+
+/** The width of the widest line of `text` in the stage's font at 100 px, or null when it cannot be measured. `_fontsReady` only makes a
+ *  caller measure again once the font has loaded. */
+let measureCanvas: HTMLCanvasElement | null = null
+function widestLine(text: string, _fontsReady: number): number | null {
+  try {
+    measureCanvas = measureCanvas ?? document.createElement('canvas')
+    const ctx = measureCanvas.getContext('2d')
+    if (!ctx) return null
+    ctx.font = "400 100px Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    return Math.max(0, ...cleanSourceText(text).split('\n').map((l) => ctx.measureText(l).width))
+  } catch {
+    return null
+  }
+}
 
 /** Wall-clock string like "6:42 PM". */
 function useClock(): string {
@@ -62,11 +77,13 @@ export default function StageApp() {
     }
   }
 
-  // The text is fitted to its box like the projector's (it was a fixed size, so a long slide lost lines at both ends). It starts at
-  // 4.2% of the screen width in the Stage view, 6% in the Congregation view, at most 5 and 7 rem; the rem grows with the screen
-  // height (StageApp.css), so on a 4K screen the text keeps the share of the screen it has on a 1080-line one. The current text goes
-  // no smaller than 55% of its start size, unless the page needs more room (see below). The Next text is fitted to its band (a fifth of
-  // the screen height) and never starts larger than the current text.
+  // The text is fitted to its box like the projector's (it was a fixed size, so a long slide lost lines at both ends). The rem grows
+  // with the screen height (StageApp.css), so on a 4K screen the text keeps the share of the screen it has on a 1080-line one.
+  // Stage view: the current text grows to fill its box. It starts at up to 9% of the screen width (at most 9 rem) and is made smaller
+  // until it fits. A song never starts so large that its longest line no longer fits on one line, so its own line breaks stay as
+  // they are; a song whose lines already wrap at the usual size (4.2% of the width, at most 5 rem) starts there, as before. It goes no
+  // smaller than 55% of that usual size, unless the page needs more room (see below). The Next text is fitted to its band and never
+  // starts larger than the current text. Congregation view: 6% of the width, at most 7 rem, as on the projector.
   const [screen, setScreen] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
     const onResize = (): void => setScreen({ w: window.innerWidth, h: window.innerHeight })
@@ -76,6 +93,15 @@ export default function StageApp() {
   const rootPx = Math.max(12, screen.h / 67.5)
   const clampRem = (pct: number, min: number, max: number): number => Math.min(Math.max((screen.w * pct) / rootPx, min), max)
   const currentRef = useRef<HTMLDivElement>(null)
+  // the widest song line is measured in the screen's own font, so it is measured again once that font has loaded
+  const [fontsReady, setFontsReady] = useState(0)
+  useEffect(() => {
+    const fonts = document.fonts
+    if (!fonts?.addEventListener) return
+    const onLoaded = (): void => setFontsReady((n) => n + 1)
+    fonts.addEventListener('loadingdone', onLoaded)
+    return () => fonts.removeEventListener('loadingdone', onLoaded)
+  }, [])
   const nextRef = useRef<HTMLDivElement>(null)
   const congregationRef = useRef<HTMLDivElement>(null)
   const showing = !current || blanked ? null : current
@@ -90,9 +116,18 @@ export default function StageApp() {
   const currentFit = useMemo(() => (view === 'stage' && showing ? { showing, step } : null), [view, showing, step])
   const nextFit = useMemo(() => (view === 'stage' && showing && nextShown ? { next, step } : null), [view, showing, nextShown, next, step])
   const currentBase = clampRem(0.042, 2, 5)
+  const boxWidth = currentRef.current?.clientWidth || screen.w * 0.94
+  const currentStart = stageStartRem({
+    usualRem: currentBase,
+    largestRem: clampRem(0.09, 2, 9),
+    rootPx,
+    boxWidthPx: boxWidth,
+    widestLineAt100px: showing?.kind === 'song' ? widestLine(showing.text, fontsReady) : null
+  })
   const limits = currentFitLimits(step, currentBase, rootPx)
-  const currentRem = useAutoFitFontSize(currentRef, currentFit, currentBase, limits.minRem, limits.floorRatio)
-  const nextRem = useAutoFitFontSize(nextRef, nextFit, Math.min(clampRem(0.024, 1.1, 2.6), currentRem), 0.9, 0.3)
+  // the floors are sizes, not shares of the start: as large a start as the page allows keeps the same smallest size as before
+  const currentRem = useAutoFitFontSize(currentRef, currentFit, currentStart, limits.minRem, (currentBase * limits.floorRatio) / currentStart)
+  const nextRem = useAutoFitFontSize(nextRef, nextFit, Math.min(clampRem(0.035, 1.1, 3.5), currentRem), 0.9, 0.3)
   // after the fits above: is anything still cut at this step?
   useLayoutEffect(() => {
     if (!currentFit) return
@@ -117,6 +152,12 @@ export default function StageApp() {
           the view switch. */}
       <div className="stage-topbar">
         <div className="stage-clock">{nothingUp ? '' : clock}</div>
+        {!nothingUp && view === 'stage' && (current!.label || current!.reference) && (
+          <div className="stage-now-meta">
+            {current!.label && <span className="stage-current-label">{current!.label}</span>}
+            {current!.reference && <span className="stage-current-ref">{current!.reference}</span>}
+          </div>
+        )}
         <div className="stage-viewpick" role="tablist" aria-label="What this screen shows">
           <button
             role="tab"
@@ -162,23 +203,23 @@ export default function StageApp() {
         <>
           <div className="stage-current" ref={currentRef} style={{ fontSize: `${currentRem}rem` }}>
             <div className="stage-fit">
-              {current!.label && <div className="stage-current-label">{current!.label}</div>}
               <div className={`stage-current-text${preClass(current)}`}>
                 {current!.marker && <span className="stage-marker">{current!.marker}</span>}
                 {cleanSourceText(current!.text)}
               </div>
-              {current!.reference && <div className="stage-current-ref">{current!.reference}</div>}
             </div>
           </div>
 
           {/* No "Next" at all on the last slide — an empty band, like before. */}
           {nextShown && (
             <div className="stage-next" style={step > 0 ? { flexBasis: `${NEXT_BAND_VH[step]}vh`, height: `${NEXT_BAND_VH[step]}vh` } : undefined}>
-              <div className="stage-next-label">Next{next!.label ? ` · ${next!.label}` : ''}</div>
+              <div className="stage-next-label">
+                Next{next!.label ? ` · ${next!.label}` : ''}
+                {next!.reference && next!.reference !== current!.reference && <span className="stage-next-ref">{next!.reference}</span>}
+              </div>
               <div className="stage-next-fit" ref={nextRef} style={{ fontSize: `${nextRem}rem` }}>
                 <div>
                   <div className={`stage-next-text${preClass(next)}`}>{cleanSourceText(next!.text)}</div>
-                  {next!.reference && <div className="stage-next-ref">{next!.reference}</div>}
                 </div>
               </div>
             </div>
