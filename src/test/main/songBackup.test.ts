@@ -4,6 +4,10 @@ import { mkdtempSync, rmSync, readdirSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
+// These tests start the library code again and again in one process, which loads the database module again each time; the Bible
+// comparison on start (bibleUpgrade.ts, tested on its own) is left out so its statements are not left behind from an earlier load.
+vi.mock('../../main/bibleUpgrade', () => ({ upgradeBible: () => ({ replaced: false, reason: 'left out in this test' }) }))
+
 // Before any song import a dated copy of the song library is taken (data folder/backups), the last three are kept, and the import says where.
 
 let dir: string, files: string

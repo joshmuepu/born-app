@@ -81,20 +81,20 @@ export function getLibraryDb(): Database.Database {
       }
     }
     recoveryInfo = checkAndRecoverDatabase(p, seedFromBundled, 'library.db')
-    db = new Database(p)
-    db.pragma('journal_mode = WAL')
-    db.pragma('synchronous = NORMAL')
-    db.pragma('foreign_keys = ON')
-    initLibrarySchema(db)
     // a Bible copied here before the bundled one was cleaned still has the translators' marginal notes: replaced by the bundled one,
     // songs untouched (bibleUpgrade.ts)
     try {
-      const r = upgradeBible(db, p, bundledCandidates().find((c) => c && existsSync(c)))
+      const r = upgradeBible(p, bundledCandidates().find((c) => c && existsSync(c)))
       if (r.replaced) log.info(`libraryDb: the Bible was replaced by the bundled one (${r.changedVerses} verses differed); the old file is kept as ${r.backup}`)
       else if (r.reason === 'not enough disk space') log.warn('libraryDb: the Bible was not compared with the bundled one: not enough disk space')
     } catch (e) {
       log.error('libraryDb: the Bible could not be compared with the bundled one; keeping it as it is', e)
     }
+    db = new Database(p)
+    db.pragma('journal_mode = WAL')
+    db.pragma('synchronous = NORMAL')
+    db.pragma('foreign_keys = ON')
+    initLibrarySchema(db)
   }
   return db
 }

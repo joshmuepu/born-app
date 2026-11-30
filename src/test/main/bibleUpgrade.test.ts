@@ -61,33 +61,33 @@ afterEach(() => {
 
 describe('a Bible with the marginal notes is replaced by the bundled one', () => {
   it('every verse is now the bundled one: Matthew 28:19 ends at "Holy Ghost:", and Acts 4:1 has no "captain: or, ruler"', () => {
-    const r = upgradeBible(db, path, gz, when)
+    const r = upgradeBible(path, gz, when)
     expect(r).toMatchObject({ replaced: true, changedVerses: 2 })
     for (const [t, b, c, v, text] of CLEAN) expect(verse(t, b, c, v)).toBe(text)
   })
   it('the songs the operator imported are exactly as they were', () => {
     const before = songs()
-    upgradeBible(db, path, gz, when)
+    upgradeBible(path, gz, when)
     expect(songs()).toEqual(before)
     expect(songs()).toHaveLength(2)
   })
   it('Bible search finds the clean text and no longer finds the notes', () => {
     expect(search('Christians')).toBe(1)
-    upgradeBible(db, path, gz, when)
+    upgradeBible(path, gz, when)
     expect(search('Christians')).toBe(0)
     expect(search('ruler')).toBe(0)
     expect(search('baptizing')).toBe(1)
     expect(search('everlasting')).toBe(1)
   })
   it('search keeps working for verses added later (its triggers are back)', () => {
-    upgradeBible(db, path, gz, when)
+    upgradeBible(path, gz, when)
     db.prepare("INSERT INTO bible_verses (translation, book, chapter, verse, text) VALUES ('KJV', 43, 3, 17, 'For God sent not his Son into the world to condemn the world;')").run()
     expect(search('condemn')).toBe(1)
     db.prepare("DELETE FROM bible_verses WHERE translation = 'KJV' AND book = 43 AND chapter = 3 AND verse = 17").run()
     expect(search('condemn')).toBe(0)
   })
   it('the whole old file, notes and songs, is kept beside it first', () => {
-    const r = upgradeBible(db, path, gz, when)
+    const r = upgradeBible(path, gz, when)
     expect(r.backup).toBe(`${path}.bible-2026-11-30.bak`)
     const old = new Database(r.backup!, { readonly: true })
     try {
@@ -96,11 +96,11 @@ describe('a Bible with the marginal notes is replaced by the bundled one', () =>
     } finally { old.close() }
   })
   it('it happens once: the next start finds it done and does not compare again', () => {
-    upgradeBible(db, path, gz, when)
-    expect(upgradeBible(db, path, gz, when)).toEqual({ replaced: false, reason: 'already compared' })
+    upgradeBible(path, gz, when)
+    expect(upgradeBible(path, gz, when)).toEqual({ replaced: false, reason: 'already compared' })
   })
   it('the bundled copy it worked from is removed', () => {
-    upgradeBible(db, path, gz, when)
+    upgradeBible(path, gz, when)
     expect(readdirSync(dir).filter((f) => f.includes('bundled-bible'))).toEqual([])
   })
 })
@@ -114,28 +114,28 @@ describe('a Bible that is already the bundled one is left alone', () => {
     initLibrarySchema(db)
   })
   it('nothing is replaced and no copy is made, and it is noted so it is not compared again', () => {
-    expect(upgradeBible(db, path, gz, when)).toMatchObject({ replaced: false, changedVerses: 0 })
+    expect(upgradeBible(path, gz, when)).toMatchObject({ replaced: false, changedVerses: 0 })
     expect(existsSync(`${path}.bible-2026-11-30.bak`)).toBe(false)
-    expect(upgradeBible(db, path, gz, when).reason).toBe('already compared')
+    expect(upgradeBible(path, gz, when).reason).toBe('already compared')
   })
   it('a later release with a changed bundled library is compared again', () => {
-    upgradeBible(db, path, gz, when)
+    upgradeBible(path, gz, when)
     const bigger = join(dir, 'bigger.db')
     library(bigger, false, [['A Bundled Song', 'Bundled placeholder words'], ['A Second Bundled Song', 'More bundled words']])
     writeFileSync(gz, gzipSync(readFileSync(bigger)))
-    expect(upgradeBible(db, path, gz, when).reason).toBe('already the same')
+    expect(upgradeBible(path, gz, when).reason).toBe('already the same')
   })
 })
 
 describe('nothing is changed when it cannot be done', () => {
   it('no bundled library', () => {
-    expect(upgradeBible(db, path, undefined, when)).toEqual({ replaced: false, reason: 'no bundled library' })
+    expect(upgradeBible(path, undefined, when)).toEqual({ replaced: false, reason: 'no bundled library' })
     expect(verse('KJV', 40, 28, 19)).toMatch(/Christians of all nations$/)
   })
   it('a damaged bundled library: it fails, and the Bible and songs are as they were', () => {
     writeFileSync(gz, 'not a gzip file')
     const before = songs()
-    expect(() => upgradeBible(db, path, gz, when)).toThrow()
+    expect(() => upgradeBible(path, gz, when)).toThrow()
     expect(verse('KJV', 40, 28, 19)).toMatch(/Christians of all nations$/)
     expect(songs()).toEqual(before)
     expect(readdirSync(dir).filter((f) => f.includes('bundled-bible'))).toEqual([])
@@ -144,7 +144,7 @@ describe('nothing is changed when it cannot be done', () => {
     const empty = join(dir, 'empty.db')
     const d = new Database(empty); initLibrarySchema(d); d.close()
     writeFileSync(gz, gzipSync(readFileSync(empty)))
-    expect(upgradeBible(db, path, gz, when).reason).toBe('the bundled library has no Bible')
+    expect(upgradeBible(path, gz, when).reason).toBe('the bundled library has no Bible')
     expect(verse('KJV', 43, 3, 16)).toBe(CLEAN[2][4])
   })
 })

@@ -9,11 +9,13 @@
  *   - different: the whole library.db is first copied to library.db.bible-<date>.bak, then the Bible's three tables (translations, books,
  *     verses) are replaced by the bundled ones and the Bible search is built again, all in one transaction. The songs are not touched.
  * Any failure (a full disk, a damaged bundled file, a read-only folder) leaves the Bible exactly as it was; the caller logs it.
+ * It opens the library on a connection of its own and closes it before the app opens the library (as sermonDbUpgrade.ts does).
  */
-import type Database from 'better-sqlite3'
+import Database from 'better-sqlite3'
 import fs from 'fs'
 import { dirname } from 'path'
 import { gunzipSync } from 'zlib'
+import { initLibrarySchema } from './librarySchema'
 
 /** Room kept free beyond the bundled file and the copy (SQLite's own journal while the verses are replaced). */
 const DISK_HEADROOM = 64 * 1024 * 1024
@@ -29,9 +31,20 @@ const TRIGGERS = `
     INSERT INTO bible_verses_fts(bible_verses_fts, rowid, text) VALUES('delete', old.id, old.text);
   END;`
 
-/** `db` is the open library (its schema made), `dbPath` its file, `bundledGz` the bundled library.db.gz. */
-export function upgradeBible(db: Database.Database, dbPath: string, bundledGz: string | undefined, now = new Date()): BibleUpgradeResult {
+/** `dbPath` is the library file, `bundledGz` the bundled library.db.gz. */
+export function upgradeBible(dbPath: string, bundledGz: string | undefined, now = new Date()): BibleUpgradeResult {
   if (!bundledGz || !fs.existsSync(bundledGz)) return { replaced: false, reason: 'no bundled library' }
+  if (!fs.existsSync(dbPath)) return { replaced: false, reason: 'no library yet' }
+  const db = new Database(dbPath)
+  try {
+    initLibrarySchema(db)
+    return upgradeOpen(db, dbPath, bundledGz, now)
+  } finally {
+    db.close()
+  }
+}
+
+function upgradeOpen(db: Database.Database, dbPath: string, bundledGz: string, now: Date): BibleUpgradeResult {
   db.exec('CREATE TABLE IF NOT EXISTS library_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
   // the bundled file's size names it: the same release's library is compared once, a later release's again
   const stamp = String(fs.statSync(bundledGz).size)
@@ -51,7 +64,9 @@ export function upgradeBible(db: Database.Database, dbPath: string, bundledGz: s
     db.prepare('ATTACH DATABASE ? AS bundled').run(tmp)
     attached = true
     const count = (sql: string): number => (db.prepare(sql).get() as { n: number }).n
-    if (count('SELECT COUNT(*) AS n FROM bundled.bible_verses') === 0) return { replaced: false, reason: 'the bundled library has no Bible' }
+    // asked of its table list first: a query on a table that is not there fails while it is being prepared, and is never run
+    const bibleTables = count("SELECT COUNT(*) AS n FROM bundled.sqlite_master WHERE type = 'table' AND name IN ('bible_translations', 'bible_books', 'bible_verses')")
+    if (bibleTables < 3 || count('SELECT COUNT(*) AS n FROM bundled.bible_verses') === 0) return { replaced: false, reason: 'the bundled library has no Bible' }
     // verses that differ, or that only one side has; and the books and translations they are listed under
     const changedVerses =
       count(`SELECT COUNT(*) AS n FROM bundled.bible_verses b LEFT JOIN main.bible_verses m USING (translation, book, chapter, verse)

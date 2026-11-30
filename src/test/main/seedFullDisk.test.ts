@@ -5,6 +5,10 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { gzipSync } from 'zlib'
 
+// These tests start the library code again and again in one process, which loads the database module again each time; the Bible
+// comparison on start (bibleUpgrade.ts, tested on its own) is left out so its statements are not left behind from an earlier load.
+vi.mock('../../main/bibleUpgrade', () => ({ upgradeBible: () => ({ replaced: false, reason: 'left out in this test' }) }))
+
 // First start copies the bundled libraries into the profile. On a nearly full disk that copy stopped half way and left half a database
 // in place: opening it threw ("file is not a database") before any window was made, so BORN started with no window at all, and every
 // later start set the broken file aside and tried again, using up more disk. The copy now goes in only once it is complete.
