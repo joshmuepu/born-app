@@ -576,6 +576,7 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
   .preview-now.now-card--blanked.flash{animation:nowFlashWarn .5s ease-out}
   .preview-next-box{margin-top:16px; padding:18px 22px; border-radius:16px; background:var(--surface2); border:1.5px dashed var(--border); opacity:0.78; display:flex; gap:12px; align-items:flex-start}
   .preview-next-box svg{flex-shrink:0; margin-top:3px}
+  .preview-hint{margin-top:16px; color:var(--text2); font-size:14px; line-height:1.45}
   /* Previously unstyled — "NEXT" inherited plain body text size/weight, so it
      read as almost the same line as the next-content text below it. */
   .preview-next-box .next-label{font-size:12px; font-weight:800; letter-spacing:0.07em; color:var(--text2); opacity:0.75}
@@ -1568,24 +1569,32 @@ function renderTabletPreview(){
       setHtmlPreservingScroll(pane, '<div class="preview-sheet-inline">' + queueDetailInnerHtml(state.detailIndex) + '</div>', 'detail-' + state.detailIndex, '.slide-list, .sheet-text');
       return;
     }
-    setHtmlPreservingScroll(
-      pane,
-      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">'
-        + nowStatusHtml(!!state.qs.blanked)
-        + (state.qs.onScreen && state.qs.onScreen.reference ? '<span class="now-ref" style="margin-left:auto;font-size:13px;color:var(--sage)">' + esc(state.qs.onScreen.reference) + '</span>' : '')
-        + '</div>'
-        + nowNextBigHtml(),
-      'now', '.preview-now'
-    );
-    fitLiveText(pane.querySelector('.preview-now'), 36, 20);
+    renderTabletLive(pane, '');
     return;
   }
   if(!state.selected){
+    // With something on screen, the pane goes on showing it while the operator searches, so the live words stay in sight; a short line
+    // says where a result's preview will appear. With nothing on screen it says only that.
+    if(state.qs.onScreen){ renderTabletLive(pane, '<div class="preview-hint">Tap a result to preview it here. Nothing goes on screen until you tap Project.</div>'); return; }
     setHtmlPreservingScroll(pane, '<div class="preview-empty">Select a result on the left to preview it here.<br>Nothing goes on screen until you tap Project.</div>', 'empty', null);
     return;
   }
   var selectedKey = 'selected-' + state.selected.kind + '|' + (state.selected.title || '') + '|' + (state.selected.meta || '');
   setHtmlPreservingScroll(pane, '<div class="preview-sheet-inline">' + previewInnerHtml(state.selected) + '</div>', selectedKey, '.slide-list, .sheet-text');
+}
+
+/** The tablet's right pane as the live view: what is on screen and what comes next, with an optional line under it. */
+function renderTabletLive(pane, footHtml){
+  setHtmlPreservingScroll(
+    pane,
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">'
+      + nowStatusHtml(!!state.qs.blanked)
+      + (state.qs.onScreen && state.qs.onScreen.reference ? '<span class="now-ref" style="margin-left:auto;font-size:13px;color:var(--sage)">' + esc(state.qs.onScreen.reference) + '</span>' : '')
+      + '</div>'
+      + nowNextBigHtml() + footHtml,
+    footHtml ? 'now-hint' : 'now', '.preview-now'
+  );
+  fitLiveText(pane.querySelector('.preview-now'), 36, 20);
 }
 
 /* ── Item detail view (queue) — tap a queue item to see the whole thing,

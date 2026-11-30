@@ -45,3 +45,41 @@ describe('a long song search list keeps every row apart', () => {
     expect(rule('.song-row')).toMatch(/flex-shrink:0/)
   })
 })
+
+describe('the tablet goes on showing what is on screen while the operator searches', () => {
+  for (const tab of ['songs', 'bible', 'sermons']) {
+    it(`${tab}, nothing picked: the right pane shows the live words, Next, and where a preview will appear`, async () => {
+      const { page } = loadPhonePage({ wide: true, state: live })
+      await page.poll(); await settle(100)
+      page.setTab(tab); await settle(100)
+      const pane = document.getElementById('tabletPreview')!
+      expect(pane.querySelector('.preview-now .now-text')!.textContent).toBe(verse)
+      expect(pane.querySelector('.preview-next-box')!.textContent).toContain('Evening Song verse 3 line one')
+      expect(pane.querySelector('.preview-hint')!.textContent).toMatch(/preview it here/)
+      // and it follows the screen: the next poll with another page live shows that page
+      ;(live.onScreen as Record<string, unknown>).text = 'Evening Song verse 3 line one\nA second line'
+      try {
+        await page.poll(); await settle(100)
+        expect(pane.querySelector('.preview-now .now-text')!.textContent).toBe('Evening Song verse 3 line one\nA second line')
+      } finally {
+        ;(live.onScreen as Record<string, unknown>).text = verse
+      }
+    })
+  }
+  it('with nothing on screen it says how to preview, as before', async () => {
+    const { page } = loadPhonePage({ wide: true, state: { ...live, activeIndex: null, onScreen: null } })
+    await page.poll(); await settle(100)
+    page.setTab('songs'); await settle(100)
+    const pane = document.getElementById('tabletPreview')!
+    expect(pane.querySelector('.preview-now')).toBeNull()
+    expect(pane.querySelector('.preview-empty')!.textContent).toMatch(/Select a result/)
+  })
+  it('a picked result still takes the pane for its preview', async () => {
+    const { page } = loadPhonePage({ wide: true, state: live })
+    await page.poll(); await settle(100)
+    page.setTab('songs'); await settle(100)
+    ;(page.state as Record<string, unknown>).selected = { kind: 'song', title: 'River Song', meta: '', payload: { songId: 7 }, slides: [{ text: 'River words', label: 'Verse 1' }] }
+    page.renderTabletPreview()
+    expect(document.getElementById('tabletPreview')!.querySelector('.preview-now')).toBeNull()
+  })
+})
