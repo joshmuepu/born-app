@@ -173,7 +173,14 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
    last-resort safety net, not the primary fit mechanism. A colored left
    edge (green live, amber blanked) is a second, independent read on the
    state — registers from the card's silhouette alone, not just the dot. */
-.now-card.perf{height:28vh; margin-top:0; display:flex; flex-direction:column; box-shadow:inset 3px 0 0 var(--live); transition:box-shadow .2s}
+/* The phone's Queue view is one screen: the header and the queue strip keep their size, and the live card takes the room left, never
+   less than its old size (28vh, at most 236px), with the Next card under it at most 12vh: the words on screen come first, Next is a
+   glimpse. Before, the card had a fixed 28vh and the Next card at least 21vh, so on a 390x844 phone the queue strip sat under the tab
+   bar and could only be reached by scrolling the live text away. Only a phone too short for all of it still scrolls. */
+#queueHeaderSlot,#queuePerfStrip{flex-shrink:0}
+#queuePerfNow{flex:1 0 auto; display:flex; flex-direction:column}
+#queuePerfNow .now-head{flex-shrink:0}
+.now-card.perf{flex:1 1 0; min-height:min(28vh, 236px); margin-top:0; display:flex; flex-direction:column; box-shadow:inset 3px 0 0 var(--live); transition:box-shadow .2s}
 .now-card.perf.now-card--blanked{box-shadow:inset 3px 0 0 var(--warn)}
 /* justify-content:flex-start, not center — the same overflow-clips-the-top
    flaw fixed on .preview-now below: this box didn't happen to overflow with
@@ -187,11 +194,13 @@ mark.hl{background:rgba(139,111,209,0.38); color:inherit; border-radius:3px; pad
 .now-card--blanked.flash{animation:nowFlashWarn .5s ease-out}
 @keyframes nowFlashWarn{0%{box-shadow:inset 3px 0 0 var(--warn), 0 0 0 3px rgba(227,179,65,0.35)}100%{box-shadow:inset 3px 0 0 var(--warn), 0 0 0 0 rgba(227,179,65,0)}}
 
-.next-card{margin:12px 18px 0; min-height:21vh; display:flex; flex-direction:column; padding:16px 18px; border-radius:14px; border:1.5px dashed var(--border); background:rgba(255,255,255,0.02); opacity:0.72}
+.next-card{margin:10px 18px 0; flex:0 1 auto; max-height:12vh; min-height:46px; overflow:hidden; display:flex; flex-direction:column; padding:10px 16px; border-radius:14px; border:1.5px dashed var(--border); background:rgba(255,255,255,0.02); opacity:0.72}
 .next-card .next-label-lg{font-size:12px; font-weight:800; letter-spacing:0.07em; color:var(--text2); opacity:0.75; flex-shrink:0}
-.next-card .next-text-lg{flex:1; display:flex; align-items:center; font-size:18px; line-height:1.45; color:var(--text2); margin-top:6px; white-space:pre-line}
+.next-card .next-text-lg{min-height:0; overflow:hidden; font-size:16px; line-height:1.4; color:var(--text2); margin-top:4px; white-space:pre-line}
+/* Next cut short by its card: the last line fades out instead of being sliced through */
+.next-card.next-cut .next-text-lg{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 1.4em),transparent); mask-image:linear-gradient(to bottom,#000 calc(100% - 1.4em),transparent)}
 
-.qstrip-row{display:flex; align-items:center; justify-content:space-between; padding:18px 18px 8px}
+.qstrip-row{display:flex; align-items:center; justify-content:space-between; padding:8px 18px 4px}
 .qstrip-row .section-label{padding:0}
 .qstrip-row .viewall{display:flex; align-items:center; gap:2px; background:none; border:none; color:var(--accent); font-size:12px; font-weight:700; padding:2px 0; min-height:44px}
 .qstrip{display:flex; gap:8px; overflow-x:auto; padding:0 18px 4px; -webkit-overflow-scrolling:touch}
@@ -1536,6 +1545,8 @@ function renderQueueTab(){
       setHtmlPreservingScroll($('queuePerfNow'), nowNextPerfHtml(), 'now', '.now-card-body');
       setHtmlPreservingScroll($('queuePerfStrip'), compactQueueStripHtml(), 'strip', '.qstrip');
       fitLiveText(phone.querySelector('.now-card.perf .now-card-body'), 34, 20);
+      var nextText = phone.querySelector('.next-card .next-text-lg');
+      if(nextText) nextText.parentNode.classList.toggle('next-cut', nextText.scrollHeight > nextText.clientHeight + 1);
     }
   }
 

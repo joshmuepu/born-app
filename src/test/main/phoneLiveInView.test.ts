@@ -39,6 +39,29 @@ describe('the live text keeps the song’s own lines', () => {
   })
 })
 
+describe('the phone’s Queue view keeps the queue strip on the screen', () => {
+  it('the live card takes the room left, never less than its old size, instead of a fixed height', () => {
+    expect(rule('.now-card.perf')).not.toMatch(/(^|;)\s*height:/)
+    expect(rule('.now-card.perf')).toMatch(/flex:1 1 0/)
+    expect(rule('.now-card.perf')).toMatch(/min-height:min\(28vh, 236px\)/)
+  })
+  it('the Next card is a glimpse, at most 12vh, and no longer at least 21vh', () => {
+    expect(rule('.next-card')).toMatch(/max-height:12vh/)
+    expect(rule('.next-card')).not.toMatch(/min-height:21vh/)
+  })
+  it('the header and the strip keep their size; the live part only grows', () => {
+    expect(rule('#queueHeaderSlot,#queuePerfStrip')).toMatch(/flex-shrink:0/)
+    expect(rule('#queuePerfNow')).toMatch(/flex:1 0 auto/)
+  })
+  it('the strip lists every queue item while a song is live', async () => {
+    const { page } = loadPhonePage({ state: live })
+    await page.poll(); await settle(100)
+    const view = document.getElementById('view-queue')!
+    expect([...view.children].map((c) => c.id)).toEqual(['queueHeaderSlot', 'queuePerfNow', 'queuePerfStrip'])
+    expect([...document.querySelectorAll('#queuePerfStrip .qstrip-card .qstrip-title')].map((e) => e.textContent)).toEqual(['Morning Song', 'Evening Song'])
+  })
+})
+
 describe('a long song search list keeps every row apart', () => {
   it('a row keeps its own height in the scrolling list, so a lyric line under a title never draws over the next row', () => {
     expect(rule('.songlist')).toMatch(/flex-direction:column/)
