@@ -33,7 +33,7 @@ const STATE = `(()=>{
       const res = `${w}x${h}`
       await op.ev(`window.electronAPI.updateStage(${JSON.stringify(short)}, ${JSON.stringify(nextPage)})`); await sleep(800)
       let s = await st.ev(STATE)
-      c.ok(`${res}: a page that fits keeps the full Next band (a fifth of the screen), unchanged`, !s.cut && Math.abs(s.band - h * 0.2) < 1.5 && s.bandInline === null && !s.nextCut, JSON.stringify(s))
+      c.ok(`${res}: a page that fits keeps the full Next band (14% of the screen), unchanged`, !s.cut && Math.abs(s.band - h * 0.14) < 1.5 && s.bandInline === null && !s.nextCut, JSON.stringify(s))
       for (const title of LONG) {
         const page = longest(title)
         await op.ev(`window.electronAPI.updateStage(${JSON.stringify(page)}, ${JSON.stringify(nextPage)})`); await sleep(900)
@@ -47,7 +47,7 @@ const STATE = `(()=>{
       // the next page after a long one starts again from the usual layout
       await op.ev(`window.electronAPI.updateStage(${JSON.stringify(short)}, ${JSON.stringify(nextPage)})`); await sleep(800)
       s = await st.ev(STATE)
-      c.ok(`${res}: after a long page, a short one has the full Next band again`, !s.cut && Math.abs(s.band - h * 0.2) < 1.5 && s.bandInline === null, JSON.stringify(s))
+      c.ok(`${res}: after a long page, a short one has the full Next band again`, !s.cut && Math.abs(s.band - h * 0.14) < 1.5 && s.bandInline === null, JSON.stringify(s))
     }
     const errs = st.takeLogs().filter((l) => l.kind === 'exception')
     c.ok('no page errors on the stage', !errs.length, JSON.stringify(errs.slice(0, 2)))

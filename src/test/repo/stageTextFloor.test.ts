@@ -38,6 +38,6 @@ describe('the stage monitor text floor', () => {
     expect(smallest).toBeCloseTo(22.2, 1) // a 4:3 stage at 720 lines: 55% of 4.2% of 960 px
   })
   it('the Next text keeps its own smallest size (0.9 rem, 10.8 px under 810 lines), which no bundled page reaches', () => {
-    expect(tsx).toMatch(/useAutoFitFontSize\(nextRef, [^\n]*Math\.min\(clampRem\(0\.024, 1\.1, 2\.6\), currentRem\), 0\.9, 0\.3\)/)
+    expect(tsx).toMatch(/useAutoFitFontSize\(nextRef, [^\n]*Math\.min\(clampRem\(0\.035, 1\.1, 3\.5\), currentRem\), 0\.9, 0\.3\)/)
   })
 })

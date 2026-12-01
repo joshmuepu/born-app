@@ -16,7 +16,8 @@ import { log } from './logger'
 import { CrashGuard } from './crashGuard'
 import { appPageTest, guardWebContents, isSafeExternalUrl, ALLOWED_PERMISSIONS } from './windowGuard'
 import { getDb, closeDb, getDbRecoveryInfo } from './db'
-import { getLibraryDb, closeLibraryDb, getLibraryDbRecoveryInfo } from './libraryDb'
+import { getLibraryDb, closeLibraryDb, getLibraryDbRecoveryInfo, libraryVerseText } from './libraryDb'
+import { trimSavedBibleNotes } from './savedBibleText'
 import {
   getBibleTranslations,
   lookupPassage,
@@ -1507,8 +1508,20 @@ ipcMain.handle('queue:load', () => {
   // A damaged queue.json is kept aside (queue.corrupt-<time>.json) rather than silently replaced by the next save.
   const r = readJsonReporting<unknown[]>(join(app.getPath('userData'), 'queue.json'), [])
   if (r.unreadable) queueRecovery = { recovered: true, keptAs: r.keptAs ? basename(r.keptAs) : null }
-  return r.value
+  return withoutBibleNotes(r.value, 'the saved queue')
 })
+
+/** A service or queue saved while the Bible still carried the translators' marginal notes keeps them in its own copy of each passage: they
+ *  are taken off as it is opened (savedBibleText.ts). Never stops it from opening. */
+function withoutBibleNotes<T>(items: T, what: string): T {
+  try {
+    const { trimmed } = trimSavedBibleNotes(items, libraryVerseText)
+    if (trimmed > 0) log.info(`${what}: a note was taken off ${trimmed} Bible page(s)`)
+  } catch (e) {
+    log.error(`${what}: its Bible pages could not be checked for notes`, e)
+  }
+  return items
+}
 
 // A save that fails (a full disk, a read-only folder) is said to the operator once; the queue stays in the window and every change tries
 // again. Once a save works again, a later failure is said again.
@@ -1719,7 +1732,7 @@ ipcMain.handle('service:open', async () => {
   try {
     const data = JSON.parse(readFileSync(path, 'utf-8'))
     rememberService(path)
-    return data
+    return withoutBibleNotes(data, basename(path))
   } catch (e) {
     log.error(`service:open failed for ${path}`, e)
     throw new Error(`Couldn't read "${basename(path)}" — it may be damaged or empty.`)
@@ -1748,7 +1761,7 @@ ipcMain.handle('service:import', async () => {
     try {
       const data = JSON.parse(readFileSync(path, 'utf-8'))
       rememberService(path)
-      files.push({ name, items: data })
+      files.push({ name, items: withoutBibleNotes(data, basename(path)) })
     } catch (e) {
       log.error(`service:import failed for ${path}`, e)
       failed.push(name)
@@ -1776,7 +1789,7 @@ function openServiceFile(path: string): unknown | null {
     if (!existsSync(path)) return null
     const data = JSON.parse(readFileSync(path, 'utf-8'))
     rememberService(path)
-    return data
+    return withoutBibleNotes(data, basename(path))
   } catch (e) {
     log.error('openServiceFile failed', e)
     return null

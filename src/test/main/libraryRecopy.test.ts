@@ -5,6 +5,10 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { gzipSync } from 'zlib'
 
+// These tests start the library code again and again in one process, which loads the database module again each time; the Bible
+// comparison on start (bibleUpgrade.ts, tested on its own) is left out so its statements are not left behind from an earlier load.
+vi.mock('../../main/bibleUpgrade', () => ({ upgradeBible: () => ({ replaced: false, reason: 'left out in this test' }) }))
+
 // If the first copy of the Bible and song library failed (a full disk), the app made an empty library.db and never copied it again:
 // the Bible and the songs stayed empty for good. The next start now copies it again; a library with anything in it is never touched.
 

@@ -33,8 +33,8 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: clamp(1.75rem, 4vh, 4rem) clamp(2rem, 4vw, 5rem);
-  gap: clamp(0.75rem, 2.5vh, 2.5rem);
+  padding: clamp(1.25rem, 3vh, 3rem) clamp(1.5rem, 3vw, 4rem);
+  gap: clamp(0.5rem, 1.8vh, 2rem);
 }
 
 .stage-current {
@@ -53,9 +53,8 @@ body {
 .stage-current-text {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 1em; /* fitted to the box: see StageApp.tsx */
-  line-height: 1.5;
+  line-height: 1.3;
   color: #fafafa;
-  margin-bottom: 0.75rem;
 }
 .stage-current-text.is-song,
 .stage-cg-text.is-song,
@@ -72,10 +71,11 @@ body {
   gap: 1rem;
 }
 
-/* A clock the platform can read from across the room, always on screen —
-   prominent, but the corner keeps it from competing with the slide. */
+/* A clock the platform can read from across the room, always on screen, in the corner so it does not compete with the slide. It is a
+   little smaller than it was, so the slide has more of the screen. */
 .stage-clock {
-  font-size: clamp(2.1rem, 4vw, 4.75rem);
+  flex: 0 0 auto;
+  font-size: clamp(1.75rem, 2.8vw, 3.25rem);
   font-weight: 600;
   color: #aab4c4;
   font-variant-numeric: tabular-nums;
@@ -83,7 +83,23 @@ body {
   line-height: 1;
 }
 
+/* What is on screen, beside the clock: the page's label and the song or passage, so the text box below holds only the words. */
+.stage-now-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.stage-now-meta .stage-current-ref {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stage-viewpick {
+  flex: 0 0 auto;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -197,17 +213,16 @@ body {
 }
 
 .stage-current-label {
-  font-size: 1rem;
+  font-size: 1.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: #8db4dc;
-  margin-bottom: 0.75rem;
 }
 
 .stage-current-ref {
-  font-size: clamp(0.9rem, 1.5vw, 1.5rem);
-  color: #b0b0b0;
+  font-size: 1.75rem;
+  color: #c8c8c8;
 }
 
 .stage-idle {
@@ -216,12 +231,12 @@ body {
   text-align: center;
 }
 
-/* "Next" is a clearly separate band along the bottom — the platform can see at a
-   glance what's current vs what's coming. It is a fifth of the screen height and its text is fitted inside it (see StageApp.tsx), so
-   the reference line stays whole and the current text always has the rest of the screen. */
+/* "Next" is a clearly separate band along the bottom — the platform can see at a glance what's current vs what's coming. It is a cue:
+   14% of the screen height, the first line of what comes next fitted inside it (see StageApp.tsx), with its label and, for another
+   song or passage, its name on the line above. The current text has the rest of the screen. */
 .stage-next {
-  flex: 0 0 20vh;
-  height: 20vh;
+  flex: 0 0 14vh;
+  height: 14vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -252,7 +267,7 @@ body {
   line-height: 1.45;
   color: #9a9a9a;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -264,8 +279,10 @@ body {
 }
 
 .stage-next-ref {
-  margin-top: 0.5rem;
-  font-size: 1rem;
+  margin-left: 1rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
   color: #b0b0b0;
 }
 

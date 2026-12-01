@@ -13,9 +13,9 @@ identical screens apart.
 projected output.
 
 **Stage monitor** — An optional second display facing the stage/platform. Always
-shows a large clock; toggle between a **Stage** view (the current slide, plus
-what's next) and a **Congregation** view (an exact mirror of what the Congregation
-screen shows). Shows only the clock, full-screen, whenever nothing is projected.
+shows a large clock; toggle between a **Stage** view (the current slide as large as
+the screen allows, its name beside the clock, and the first line of what's next) and a
+**Congregation** view (an exact mirror of what the Congregation screen shows). Shows only the clock, full-screen, whenever nothing is projected.
 
 **Automatic** — The default screen choice for the Congregation screen/Stage
 monitor: BORN picks a sensible connected display without you naming one

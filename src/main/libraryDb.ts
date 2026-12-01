@@ -12,6 +12,7 @@ import { join } from 'path'
 import { log } from './logger'
 import { initLibrarySchema } from './librarySchema'
 import { checkAndRecoverDatabase, type IntegrityCheckResult } from './dbIntegrity'
+import { upgradeBible } from './bibleUpgrade'
 
 let db: Database.Database | null = null
 let recoveryInfo: IntegrityCheckResult = { recovered: false }
@@ -80,6 +81,15 @@ export function getLibraryDb(): Database.Database {
       }
     }
     recoveryInfo = checkAndRecoverDatabase(p, seedFromBundled, 'library.db')
+    // a Bible copied here before the bundled one was cleaned still has the translators' marginal notes: replaced by the bundled one,
+    // songs untouched (bibleUpgrade.ts)
+    try {
+      const r = upgradeBible(p, bundledCandidates().find((c) => c && existsSync(c)))
+      if (r.replaced) log.info(`libraryDb: the Bible was replaced by the bundled one (${r.changedVerses} verses differed); the old file is kept as ${r.backup}`)
+      else if (r.reason === 'not enough disk space') log.warn('libraryDb: the Bible was not compared with the bundled one: not enough disk space')
+    } catch (e) {
+      log.error('libraryDb: the Bible could not be compared with the bundled one; keeping it as it is', e)
+    }
     db = new Database(p)
     db.pragma('journal_mode = WAL')
     db.pragma('synchronous = NORMAL')
@@ -87,6 +97,14 @@ export function getLibraryDb(): Database.Database {
     initLibrarySchema(db)
   }
   return db
+}
+
+/** The Bible's own text of one verse, for checking a saved passage against it (savedBibleText.ts); null when it is not there. */
+export function libraryVerseText(translation: string, book: number, chapter: number, verse: number): string | null {
+  const row = getLibraryDb()
+    .prepare('SELECT text FROM bible_verses WHERE translation = ? AND book = ? AND chapter = ? AND verse = ?')
+    .get(translation, book, chapter, verse) as { text: string } | undefined
+  return row ? row.text : null
 }
 
 /** How many dated copies are kept, and how soon after the last one no new copy is taken (a review saves its songs one by one). */

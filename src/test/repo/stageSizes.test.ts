@@ -28,8 +28,11 @@ describe('stage monitor sizes are a share of the screen height', () => {
     const sizes = css.match(/(?:font-size|padding|margin[a-z-]*|gap):[^;]*\d+px/g) ?? []
     expect(sizes.filter((d) => !/^font-size:\s*max\(12px/.test(d) && !/^(gap|padding):\s*[23]px$/.test(d))).toEqual([])
   })
-  it('the captions (the current label, Next, the view switch) are 1 rem', () => {
-    for (const sel of ['.stage-current-label', '.stage-next-label', '.stage-viewpick button']) expect(block(sel)).toMatch(/font-size:\s*1rem;/)
+  it('the captions (Next, the view switch) are 1 rem', () => {
+    for (const sel of ['.stage-next-label', '.stage-viewpick button']) expect(block(sel)).toMatch(/font-size:\s*1rem;/)
+  })
+  it('the page label and the song or passage, beside the clock in the top bar, are 1.75 rem', () => {
+    for (const sel of ['.stage-current-label', '.stage-current-ref']) expect(block(sel)).toMatch(/font-size:\s*1\.75rem;/)
   })
 })
 
